@@ -8,10 +8,12 @@ Python import path and use a separate project checkout for generated outputs.
 
 ## Prepare the SDK and the reference
 
-Install Git, [uv](https://docs.astral.sh/uv/), and Python 3.14 for standalone
-tests and manuscript production. The root [contributor pin](../.python-version)
-selects Python 3.15 when uv chooses an interpreter automatically, and several
-entries in the current [lock](../uv.lock) lack Python 3.15 wheels.
+Install Git, [uv](https://docs.astral.sh/uv/), and Python 3.14 or 3.15. Use 3.14
+for manuscript production that matches the checked reader inputs. The root
+[contributor pin](../.python-version) selects 3.15 when uv chooses an
+interpreter automatically. The [lock](../uv.lock) keeps the existing
+Python 3.12–3.14 dependency selections and uses compatible wheels on 3.15.
+The newer plotting libraries can change generated figure layout.
 
 From the standalone project root, choose a workspace outside the project to
 hold the reference and wheel. The reference pin is the source commit recorded
@@ -27,7 +29,8 @@ git -C "$workspace/reference" \
   -c submodule.infrastructure/steganography/kmyth.url=https://github.com/NationalSecurityAgency/kmyth.git \
   submodule update --init --depth 1 -- infrastructure/steganography/kmyth
 uv build --wheel --out-dir "$workspace/wheels" "$workspace/reference"
-uv venv --python 3.14 "$workspace/venv"
+sdk_version=3.14  # Select 3.15 for the newer runtime lane.
+uv venv --python "$sdk_version" "$workspace/venv"
 sdk_python="$workspace/venv/bin/python"
 ```
 
@@ -42,7 +45,7 @@ installed packages.
 uv export --frozen --extra dev --no-emit-project \
   --no-emit-package research-project-template --no-header \
   --output-file "$workspace/requirements.txt"
-uv pip install --python "$sdk_python" --require-hashes \
+uv pip install --python "$sdk_python" --no-build --require-hashes \
   -r "$workspace/requirements.txt"
 uv pip install --python "$sdk_python" --no-deps \
   "$workspace/wheels/research_project_template-4.0.1-py3-none-any.whl"

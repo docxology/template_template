@@ -8,10 +8,14 @@ Python import path and use a separate project checkout for generated outputs.
 
 ## Prepare the SDK and the reference
 
-Install Git, [uv](https://docs.astral.sh/uv/), and Python 3.14. From the
-standalone project root, choose a workspace outside the project to hold the
-reference and wheel. The reference pin is the source commit recorded in
-[the export receipt](../.template-export.json).
+Install Git, [uv](https://docs.astral.sh/uv/), and Python 3.14 for standalone
+tests and manuscript production. The root [contributor pin](../.python-version)
+selects Python 3.15 when uv chooses an interpreter automatically, and several
+entries in the current [lock](../uv.lock) lack Python 3.15 wheels.
+
+From the standalone project root, choose a workspace outside the project to
+hold the reference and wheel. The reference pin is the source commit recorded
+in [the export receipt](../.template-export.json).
 
 ```bash
 workspace="$(mktemp -d)"
@@ -27,22 +31,23 @@ uv venv --python 3.14 "$workspace/venv"
 sdk_python="$workspace/venv/bin/python"
 ```
 
-The submodule command uses the public upstream for this exact gitlink. Install
-the locked Linux dependency versions and the built wheel into the
-external project environment created above. The project bootstrap selects
-the SDK from outside the project checkout. The lock's editable SDK entry applies to an in-repository build.
+The submodule command uses the public upstream for this exact gitlink. Export
+the locked registry packages and artifact hashes, including the development
+extra and the platform and Python version markers. The lock's editable SDK
+entry applies to an in-repository build. Install the prepared SDK wheel into
+the external project environment and check its requirements against the
+installed packages.
 
 ```bash
-"$sdk_python" - <<'PY' > "$workspace/requirements.txt"
-import tomllib
-with open("uv.lock", "rb") as stream:
-    packages = tomllib.load(stream)["package"]
-for package in packages:
-    if "registry" in package["source"] and package["name"] != "colorama":
-        print(f'{package["name"]}=={package["version"]}')
-PY
-uv pip install --python "$sdk_python" -r "$workspace/requirements.txt" \
+uv export --frozen --extra dev --no-emit-project \
+  --no-emit-package research-project-template --no-header \
+  --output-file "$workspace/requirements.txt"
+uv pip install --python "$sdk_python" --require-hashes \
+  -r "$workspace/requirements.txt"
+uv pip install --python "$sdk_python" --no-deps \
   "$workspace/wheels/research_project_template-4.0.1-py3-none-any.whl"
+uv pip check --python "$sdk_python"
+
 export TEMPLATE_PUBLIC_REFERENCE_ROOT="$workspace/reference"
 export TEMPLATE_PUBLIC_REFERENCE_COMMIT="$(git -C "$workspace/reference" rev-parse HEAD)"
 export TEMPLATE_PUBLIC_REFERENCE_FINGERPRINT="$("$sdk_python" -I - "$workspace/reference" <<'PY'

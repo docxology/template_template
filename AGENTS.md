@@ -2,9 +2,9 @@
 
 Technical specification for the self-referential documentation project that analyzes and documents the Docxology Template repository.
 
-**Location:** [`projects/templates/template_template/`](.) — public canonical exemplar (`infrastructure.project.public_scope`).
+**Location:** [`projects/templates/template_template/`](.) in the monorepo — public canonical exemplar (`infrastructure.project.public_scope`); the same project bodies are byte-copied to its standalone repository.
 
-Decision memory and verifier hardening follow the monorepo [`docs/rules/memory_and_decision_records.md`](https://github.com/docxology/template/blob/main/docs/rules/memory_and_decision_records.md): use nearby `WHY:` comments only for surprising local choices, keep volatile counts generated, and add negative controls for verifier-like gates.
+Decision memory and verifier hardening follow [monorepo `docs/rules/memory_and_decision_records.md`](https://github.com/docxology/template/blob/main/docs/rules/memory_and_decision_records.md): use nearby `WHY:` comments only for surprising local choices, keep volatile counts generated, and add negative controls for verifier-like gates.
 
 ## Purpose
 
@@ -20,7 +20,7 @@ template_template/
 │   └── figures/                  # Figure orchestrator + per-figure builders + palette
 ├── scripts/                      # Thin orchestrators (metrics, figures)
 ├── tests/                     # 90%+ coverage on src/
-├── docs/manuscript/                # Chapters + config + references
+├── manuscript/                # Chapters + config + references
 ├── docs/                      # Project-level technical docs
 └── output/                    # Generated figures, metrics, manuscript, PDF
 ```
@@ -35,8 +35,8 @@ quick reference commands, and pitfalls.
 
 # Publishing
 
-- Monorepo references ([`docxology/template`](https://github.com/docxology/template)): [Publishing guide](https://github.com/docxology/template/blob/main/docs/guides/publishing-guide.md) · [Publishing module reference](https://github.com/docxology/template/blob/main/infrastructure/publishing/README.md) · [Zenodo DOI strategy](https://github.com/docxology/template/blob/main/docs/guides/zenodo-doi-strategy.md) · [Archival targets](https://github.com/docxology/template/blob/main/docs/maintenance/archival-targets.md)
-- Concept DOI: `docs/manuscript/config.yaml` → `publication.doi` (PDF cover); `version_doi` / `version_record` for latest Zenodo deposit
+- Monorepo references: [Publishing guide](https://github.com/docxology/template/blob/main/docs/guides/publishing-guide.md) · [Publishing module reference](https://github.com/docxology/template/blob/main/infrastructure/publishing/README.md) · [Zenodo DOI strategy](https://github.com/docxology/template/blob/main/docs/guides/zenodo-doi-strategy.md) · [Archival targets](https://github.com/docxology/template/blob/main/docs/maintenance/archival-targets.md)
+- Concept DOI: `manuscript/config.yaml` → `publication.doi` (PDF cover); `version_doi` / `version_record` for latest Zenodo deposit
 - Standalone repo: [template_template GitHub repository](https://github.com/docxology/template_template)
 
 ## Key Subsystems
@@ -69,13 +69,13 @@ quick reference commands, and pitfalls.
 
 ## Verification
 
-After the setup in [Verification](docs/VERIFICATION.md), from this project root:
+From the **monorepo root** (not the standalone root; standalone own-suite preparation is described below):
 
 ```bash
-"$sdk_python" -I -m pytest tests/ \
-  --cov=src --cov-fail-under=90 -v
-"$sdk_python" -I scripts/generate_manuscript_metrics.py
-"$sdk_python" -I scripts/generate_architecture_viz.py
+uv run pytest projects/templates/template_template/tests/ \
+  --cov=projects/templates/template_template/src/template_template --cov-fail-under=90 -v
+uv run python projects/templates/template_template/scripts/generate_manuscript_metrics.py
+uv run python projects/templates/template_template/scripts/generate_architecture_viz.py
 ```
 
 ## Patterns
@@ -88,13 +88,13 @@ After the setup in [Verification](docs/VERIFICATION.md), from this project root:
 
 - [`README.md`](README.md)
 - [`docs/AGENTS.md`](docs/AGENTS.md)
-- [`manuscript/AGENTS.md`](docs/manuscript/AGENTS.md)
+- [`manuscript/AGENTS.md`](manuscript/AGENTS.md)
 - [`src/template_template/AGENTS.md`](src/template_template/AGENTS.md)
 
 
 ## Standalone complete-source DATA
 
-The selected `research-project-template==4.0.1` SDK supplies executable infrastructure. Complete Root tests, manuscripts, all public exemplars and native Git facts are separate DATA inputs. A standalone preparation harness must supply all three `TEMPLATE_PUBLIC_REFERENCE_ROOT`, `TEMPLATE_PUBLIC_REFERENCE_COMMIT` and `TEMPLATE_PUBLIC_REFERENCE_FINGERPRINT` fields from the admitted clean candidate. The reference must contain the initialized pinned Kmyth checkout; no tool initializes or retrieves it during admission. Never add this DATA root to `sys.path` or manufacture it inside wheel site-packages.
+The selected `research-project-template` SDK version declared in `pyproject.toml` supplies executable infrastructure. Complete Root tests, manuscripts, all public exemplars and native Git facts are separate DATA inputs. A standalone preparation harness must supply all three `TEMPLATE_PUBLIC_REFERENCE_ROOT`, `TEMPLATE_PUBLIC_REFERENCE_COMMIT` and `TEMPLATE_PUBLIC_REFERENCE_FINGERPRINT` fields from the admitted clean candidate. The reference must contain the initialized pinned Kmyth checkout; no tool initializes or retrieves it during admission. Never add this DATA root to `sys.path` or manufacture it inside wheel site-packages.
 
 Whole-source producers and the full own test suite admit this reference once, retain the original finite session clock, and recheck source/inventory/SDK custody before accepting results. Keep own-project outputs outside the DATA root. Existing source-checkout discovery remains available for ordinary development and genuine path-discovery controls; it grants no standalone DATA or installed-wheel acceptance. Invalid, missing or changed required DATA remains blocked by the acceptance harness, with no coverage reduction or dropped cases.
 

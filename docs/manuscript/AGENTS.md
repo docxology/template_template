@@ -2,11 +2,7 @@
 
 ## Overview
 
-The numbered sections in this directory describe the public Template reference.
-Tokens such as `${module_count}` hydrate from the live metrics produced by
-`scripts/generate_manuscript_metrics.py`. See the
-[rendering pipeline](../rendering_pipeline.md) for inputs and outputs.
-
+Self-referential publication describing `template/`; sources live under `projects/templates/template_template/` alongside the other public exemplars. Tokens such as `${module_count}` hydrate from `projects/templates/template_template/scripts/generate_manuscript_metrics.py` before PDF rendering (`output/manuscript/`). Long-form facts that rotate with repository layout belong in [`docs/_generated/COUNTS.md`](../../../../docs/_generated/COUNTS.md); link instead of copying counts.
 
 ## Chapters (numbered segments + appendix set)
 
@@ -44,7 +40,7 @@ Supporting assets: `preamble.md`, `config.yaml`, `references.bib`.
 | `${importable_package_count}` | Subdirectories that are importable Python packages (carry `__init__.py`) |
 | `${pipeline_stages_declared}` | YAML stage count, re-derived from the live DAG |
 | `${pipeline_stages_default_full}` | Default full-run stage count after tag filtering |
-| `${pipeline_stages_core_only}` | `--core-only` stage count after tag filtering |
+| `${pipeline_stages_core_only}` | `--mode core` stage count after tag filtering |
 | `${coverage_floor_infrastructure}` | Infrastructure coverage default from `ResolvedTestingConfig` |
 | `${coverage_floor_project}` | This exemplar's declared `pyproject.toml` floor |
 | `${figure_font_floor_pt}` | Shared primary-text constant from `figures/viz_palette.py` |

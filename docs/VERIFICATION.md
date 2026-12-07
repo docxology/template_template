@@ -1,82 +1,85 @@
-# Verification
+# Template Meta-Project Verification
 
-The standalone project uses two independent inputs. The executable SDK is
-`research-project-template==4.0.1`. The complete public reference supplies the
-files measured by the manuscript, including the public exemplar roster and
-tests. A wheel install supplies the SDK. Keep the reference checkout off the
-Python import path and use a separate project checkout for generated outputs.
+Verification procedure and expected oracles, not a record of an exercised run.
 
-## Prepare the SDK and the reference
+## 1. Run Tests
 
-Install Git, [uv](https://docs.astral.sh/uv/), and Python 3.14 or 3.15. Use 3.14
-for manuscript production that matches the checked reader inputs. The root
-[contributor pin](../.python-version) selects 3.15 when uv chooses an
-interpreter automatically. The [lock](../uv.lock) keeps the existing
-Python 3.12–3.14 dependency selections and uses compatible wheels on 3.15.
-The newer plotting libraries can change generated figure layout.
-
-From the standalone project root, choose a workspace outside the project to
-hold the reference and wheel. The reference pin is the source commit recorded
-in [the export receipt](../.template-export.json).
+The qualified commands in sections 1–5 run from the **public monorepo root**.
+For the standalone own-suite command and required admitted SDK/DATA preparation,
+see [`../README.md`](../README.md#standalone-complete-source-data).
 
 ```bash
-workspace="$(mktemp -d)"
-git init "$workspace/reference"
-git -C "$workspace/reference" remote add origin https://github.com/docxology/template.git
-git -C "$workspace/reference" fetch --depth 1 origin d160eb9c90eec18e365117c3ccaef731c47d8604
-git -C "$workspace/reference" checkout --detach FETCH_HEAD
-git -C "$workspace/reference" \
-  -c submodule.infrastructure/steganography/kmyth.url=https://github.com/NationalSecurityAgency/kmyth.git \
-  submodule update --init --depth 1 -- infrastructure/steganography/kmyth
-uv build --wheel --out-dir "$workspace/wheels" "$workspace/reference"
-sdk_version=3.14  # Select 3.15 for the newer runtime lane.
-uv venv --python "$sdk_version" "$workspace/venv"
-sdk_python="$workspace/venv/bin/python"
+uv run pytest projects/templates/template_template/tests/ -v --tb=short \
+  --cov=projects/templates/template_template/src/template_template --cov-fail-under=90
 ```
 
-The submodule command uses the public upstream for this exact gitlink. Export
-the locked registry packages and artifact hashes, including the development
-extra and the platform and Python version markers. The lock's editable SDK
-entry applies to an in-repository build. Install the prepared SDK wheel into
-the external project environment and check its requirements against the
-installed packages.
+Expected: all tests passed, 90%+ coverage on `src/template_template/`.
+
+## 2. Generate Figures
 
 ```bash
-uv export --frozen --extra dev --no-emit-project \
-  --no-emit-package research-project-template --no-header \
-  --output-file "$workspace/requirements.txt"
-uv pip install --python "$sdk_python" --no-build --require-hashes \
-  -r "$workspace/requirements.txt"
-uv pip install --python "$sdk_python" --no-deps \
-  "$workspace/wheels/research_project_template-4.0.1-py3-none-any.whl"
-uv pip check --python "$sdk_python"
+uv run python projects/templates/template_template/scripts/generate_architecture_viz.py
+```
 
-export TEMPLATE_PUBLIC_REFERENCE_ROOT="$workspace/reference"
-export TEMPLATE_PUBLIC_REFERENCE_COMMIT="$(git -C "$workspace/reference" rev-parse HEAD)"
-export TEMPLATE_PUBLIC_REFERENCE_FINGERPRINT="$("$sdk_python" -I - "$workspace/reference" <<'PY'
+Expected: four PNG files under `projects/templates/template_template/output/figures/`:
+
+- `architecture_overview.png`
+- `pipeline_stages.png` — YAML DAG (${pipeline_stages_declared} stages)
+- `module_inventory.png`
+- `comparative_feature_matrix.png`
+
+## 3. Generate Metrics and Inject Variables
+
+```bash
+uv run python projects/templates/template_template/scripts/generate_manuscript_metrics.py
+```
+
+Expected:
+
+- `output/data/metrics.json` — includes `pipeline_stages_declared`, `pipeline_stages_core_only`, `public_exemplar_list`
+- `output/manuscript/*.md` — numbered chapters without unresolved `${...}` tokens
+
+## 4. Introspection Sanity Check
+
+```bash
+uv run python -c "
 from pathlib import Path
-import sys
-from infrastructure.project.public_acceptance_scope import RuntimeScope
-from infrastructure.project.public_reference import SnapshotReader, _path_admission
-
-root = Path(sys.argv[1])
-reader = SnapshotReader(root)
-print(RuntimeScope(root, "root").source_identity(path_admission=_path_admission(reader)))
-PY
-)"
+from template_template.core.introspection import build_infrastructure_report
+r = build_infrastructure_report(Path('.'))
+assert r.pipeline_stages_declared >= 14
+assert r.pipeline_stages_core_only == 8
+assert r.pipeline_stages_default_full == 10
+print('OK:', r.pipeline_stages_declared, 'declared,', len(r.modules), 'modules')
+"
 ```
 
-The SDK checks the reference commit, fingerprint, submodule identity, and
-source inventory on admission and before accepting results. See
-[the producer and renderer workflow](rendering_pipeline.md) to render the
-publication after setup.
+Run from repo root with `projects/templates/template_template/src` on `PYTHONPATH` (pytest conftest handles this).
 
-## Run the native tests
+## 5. Full Pipeline (optional)
+
+**Monorepo checkout only:** `scripts/pipeline/` belongs to the shared monorepo,
+not the standalone project mirror. Run these stages from that checkout with the
+canonical qualified project selection:
 
 ```bash
-"$sdk_python" -I -m pytest tests/ --cov=src --cov-fail-under=90
+uv run python scripts/pipeline/stage_02_analysis.py --project templates/template_template
+uv run python scripts/pipeline/stage_03_render.py --project templates/template_template
 ```
 
-Use the full [test suite](testing/README.md) for changes to manuscript paths,
-source discovery, or evidence. The native test run and shared renderer
-validation produce separate receipts.
+## Quick Checklist
+
+| Check | Pass criteria |
+|-------|---------------|
+| Tests | All passed, ≥90% cov on `src/template_template/` |
+| Figures | 4 PNG files in `output/figures/` |
+| Metrics | Valid JSON; pipeline keys present |
+| Manuscript | No unresolved `${` in numbered chapters |
+| Introspection | 16 declared stages, 8 core-only |
+
+## Common Issues
+
+| Symptom | Fix |
+|---------|-----|
+| `ModuleNotFoundError: template` | Run from template repo root; use `projects/templates/template_template/tests/` |
+| `Could not locate template repo root` | Ensure `projects/templates/template_template` exists in the checkout |
+| Stale `${variable}` in PDF | Re-run `generate_manuscript_metrics.py` |

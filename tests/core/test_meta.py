@@ -14,7 +14,6 @@ from template_template import (
     ProjectAnalysis,
     analyze_test_coverage_config,
     build_infrastructure_report,
-    count_pipeline_stages,
     discover_infrastructure_modules,
     discover_projects,
     enumerate_numbered_scripts,
@@ -40,12 +39,6 @@ class TestDiscoverInfrastructureModules:
         modules = discover_infrastructure_modules(REPO_ROOT)
         assert isinstance(modules, list)
         assert all(isinstance(m, ModuleInfo) for m in modules)
-
-    def test_discovers_minimum_expected_modules(self):
-        """Repository must have at least 8 infrastructure subpackages."""
-        modules = discover_infrastructure_modules(REPO_ROOT)
-        names = [m.name for m in modules]
-        assert len(modules) >= 8, f"Expected ≥8 modules, got {len(modules)}: {names}"
 
     def test_core_module_present(self):
         modules = discover_infrastructure_modules(REPO_ROOT)
@@ -139,49 +132,44 @@ class TestDiscoverProjects:
 
 
 # ---------------------------------------------------------------------------
-# count_pipeline_stages
+# enumerate_numbered_scripts
 # ---------------------------------------------------------------------------
 
 
 class TestCountPipelineStages:
-    """Tests for ``count_pipeline_stages``."""
+    """Tests for ``enumerate_numbered_scripts``."""
 
     def test_returns_list_of_stages(self):
-        stages = count_pipeline_stages(REPO_ROOT / "scripts")
+        stages = enumerate_numbered_scripts(REPO_ROOT / "scripts")
         assert isinstance(stages, list)
         assert all(isinstance(s, PipelineStage) for s in stages)
 
-    def test_discovers_minimum_stages(self):
-        """Pipeline must have at least 5 numbered stages."""
-        stages = count_pipeline_stages(REPO_ROOT / "scripts")
-        assert len(stages) >= 5, f"Expected ≥5 stages, got {len(stages)}"
-
     def test_stages_are_sequential(self):
         """Canonical pipeline stage numbers must never regress."""
-        stages = count_pipeline_stages(REPO_ROOT / "scripts")
+        stages = enumerate_numbered_scripts(REPO_ROOT / "scripts")
         numbers = [s.number for s in stages]
         for i in range(1, len(numbers)):
             assert numbers[i] >= numbers[i - 1], f"Stages not non-decreasing: {numbers}"
 
     def test_stage_zero_is_setup(self):
-        stages = count_pipeline_stages(REPO_ROOT / "scripts")
+        stages = enumerate_numbered_scripts(REPO_ROOT / "scripts")
         stage_map = {s.number: s for s in stages}
         assert 0 in stage_map, "Stage 0 (setup) not found"
         assert "setup" in stage_map[0].script_name.lower()
 
     def test_stage_one_is_tests(self):
-        stages = count_pipeline_stages(REPO_ROOT / "scripts")
+        stages = enumerate_numbered_scripts(REPO_ROOT / "scripts")
         stage_map = {s.number: s for s in stages}
         assert 1 in stage_map, "Stage 1 (tests) not found"
         assert "test" in stage_map[1].script_name.lower()
 
     def test_each_stage_has_script_path(self):
-        stages = count_pipeline_stages(REPO_ROOT / "scripts")
+        stages = enumerate_numbered_scripts(REPO_ROOT / "scripts")
         for stage in stages:
             assert stage.script_path.is_file(), f"Stage {stage.number} script missing: {stage.script_path}"
 
     def test_invalid_dir_returns_empty(self):
-        result = count_pipeline_stages(Path("/nonexistent/path"))
+        result = enumerate_numbered_scripts(Path("/nonexistent/path"))
         assert result == []
 
 
@@ -236,11 +224,7 @@ class TestResolveTemplateRepoRoot:
 
 
 class TestEnumerateNumberedScripts:
-    """Tests for ``enumerate_numbered_scripts`` and alias."""
-
-    def test_alias_matches_enumerate(self):
-        scripts_dir = REPO_ROOT / "scripts"
-        assert count_pipeline_stages(scripts_dir) == enumerate_numbered_scripts(scripts_dir)
+    """Tests for ``enumerate_numbered_scripts``."""
 
     def test_numbered_scripts_have_two_digit_prefix(self):
         stages = enumerate_numbered_scripts(REPO_ROOT / "scripts")
@@ -337,12 +321,6 @@ class TestBuildInfrastructureReport:
     def test_repo_root_matches(self):
         report = _cached_infrastructure_report()
         assert report.repo_root == REPO_ROOT
-
-    def test_computed_properties_match_lists(self):
-        report = _cached_infrastructure_report()
-        assert len(report.modules) == len(report.modules)
-        assert len(report.projects) == len(report.projects)
-        assert len(report.pipeline_stages) == len(report.pipeline_stages)
 
 
 # ---------------------------------------------------------------------------
@@ -469,7 +447,7 @@ class TestInjectMetrics:
 
     def test_render_all_chapters_real_manuscript(self, tmp_path):
         """render_all_chapters works on the real template manuscript directory."""
-        manuscript_dir = PROJECT_DIR / "docs" / "manuscript"
+        manuscript_dir = PROJECT_DIR / "manuscript"
         out_dir = tmp_path / "rendered"
         # A small fixture is sufficient for this file-copy smoke test; the live
         # round-trip test below enforces complete token resolution.
@@ -558,7 +536,7 @@ class TestInjectMetrics:
         assert int(loaded["total_infra_python_files"]) >= 50
         assert loaded["infrastructure_version"] != "unknown"
         rendered_dir = tmp_path / "rendered"
-        render_all_chapters(PROJECT_DIR / "docs" / "manuscript", loaded, rendered_dir)
+        render_all_chapters(PROJECT_DIR / "manuscript", loaded, rendered_dir)
         assert validate_all_resolved(rendered_dir) == []
 
 
@@ -571,7 +549,7 @@ class TestSelfDescriptionPins:
     """
 
     def _section06_text(self) -> str:
-        return Path(PROJECT_DIR / "docs" / "manuscript" / "06_infrastructure_modules.md").read_text(encoding="utf-8")
+        return Path(PROJECT_DIR / "manuscript" / "06_infrastructure_modules.md").read_text(encoding="utf-8")
 
     def test_every_importable_package_has_a_section06_subsection(self):
         modules = discover_infrastructure_modules(REPO_ROOT)

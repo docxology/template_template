@@ -17,8 +17,6 @@ import yaml
 
 from infrastructure.core.logging.utils import get_logger
 
-from .paths import manuscript_source_dir
-
 logger = get_logger(__name__)
 
 _EXCLUDED_DIRS = frozenset(
@@ -243,9 +241,8 @@ def discover_infrastructure_modules(repo_root: Path) -> list[ModuleInfo]:
 
 
 def _project_analysis_from_workspace(child: Path) -> ProjectAnalysis | None:
-    """Build ``ProjectAnalysis`` for *child* if its manuscript source contains ``config.yaml``."""
-    manuscript_dir = manuscript_source_dir(child)
-    config_path = manuscript_dir / "config.yaml"
+    """Build ``ProjectAnalysis`` for *child* if it contains ``manuscript/config.yaml``."""
+    config_path = child / "manuscript" / "config.yaml"
     if not config_path.is_file():
         return None
 
@@ -256,6 +253,7 @@ def _project_analysis_from_workspace(child: Path) -> ProjectAnalysis | None:
     except (OSError, ValueError, yaml.YAMLError) as exc:
         logger.warning(f"Could not load config for {child.name}: {exc}")
 
+    manuscript_dir = child / "manuscript"
     chapters: list[Path] = []
     if manuscript_dir.is_dir():
         numbered = [p for p in manuscript_dir.rglob("*.md") if p.name[0].isdigit()]
@@ -298,16 +296,10 @@ def _project_analysis_from_workspace(child: Path) -> ProjectAnalysis | None:
 
 #: Typed program subfolders under ``projects/``. The public exemplars are
 #: git-tracked under ``projects/templates/``; ``active/`` holds the hot-seat
-#: rendered set; ``working``/``ongoing``/``archive`` hold non-rendered
+#: rendered set; ``working``/``archive`` hold non-rendered
 #: rotating work (symlinked from the private lifecycle repo). Keep in sync with
-#: ``infrastructure.project.discovery.NON_RENDERED_SUBDIRS`` (the latter four).
+#: ``infrastructure.project.discovery.NON_RENDERED_SUBDIRS``.
 _TYPED_PROJECT_SUBDIRS = frozenset({"templates", "active", "working", "archive"})
-
-#: On-disk directory name (leaf) of this meta-project's workspace. It is now
-#: git-tracked at ``projects/templates/template_template/``, so the leaf matches
-#: :data:`META_PROJECT_PUBLIC_NAME` exactly; the rename mapping below is therefore
-#: a no-op kept for back-compat with callers that key on the staging name.
-META_PROJECT_DIR_NAME = "template_template"
 
 #: Public identity of this meta-project. The ``src/`` package is named
 #: ``template_template`` and the project is published as a public exemplar
@@ -366,10 +358,6 @@ def discover_projects(repo_root: Path, *, public_only: bool = True) -> list[Proj
             analysis = _project_analysis_from_workspace(child)
             if analysis is None:
                 continue
-            # No-op under the git-tracked layout (leaf == public name); retained so
-            # any future staging directory name still maps to the public identity.
-            if analysis.name == META_PROJECT_DIR_NAME:
-                analysis.name = META_PROJECT_PUBLIC_NAME
             combined[analysis.name] = analysis
 
     projects = sorted(combined.values(), key=lambda p: p.name)
@@ -403,9 +391,6 @@ def enumerate_numbered_scripts(scripts_dir: Path) -> list[PipelineStage]:
 
     logger.info(f"Discovered {len(stages)} numbered pipeline scripts")
     return stages
-
-
-count_pipeline_stages = enumerate_numbered_scripts
 
 
 def _load_opt_in_tags(repo_root: Path) -> frozenset[str]:
@@ -459,7 +444,7 @@ def load_pipeline_stages_from_yaml(repo_root: Path) -> list[PipelineStage]:
 
 def analyze_test_coverage_config(project_dir: Path) -> CoverageConfig | None:
     """Extract test failure tolerances from a project's ``config.yaml``."""
-    config_path = manuscript_source_dir(project_dir) / "config.yaml"
+    config_path = project_dir / "manuscript" / "config.yaml"
     if not config_path.is_file():
         logger.warning(f"Config not found: {config_path}")
         return None

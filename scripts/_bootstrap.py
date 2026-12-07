@@ -1,7 +1,7 @@
 """Select the environment SDK and register only this genuine own namespace.
 
 No inferred repository or own src directory is added to global import paths.
-The declared platform 4.0.1 SDK must be available before own package execution.
+The metadata-declared platform SDK must be available before own package execution.
 """
 
 from __future__ import annotations
@@ -10,6 +10,8 @@ import importlib
 import importlib.util
 import os
 import sys
+import tomllib
+import sysconfig
 from pathlib import Path
 from types import ModuleType
 
@@ -63,22 +65,34 @@ def _verify_cached_namespace(source: Path) -> ModuleType | None:
 
 def bootstrap_project(project: Path) -> ModuleType:
     project = project.resolve(strict=True)
+    with (project / "pyproject.toml").open("rb") as stream:
+        platform_version = tomllib.load(stream)["tool"]["template"]["platform_version"]
+    if not isinstance(platform_version, str) or not platform_version.strip():
+        raise ImportError("the own project requires a declared platform version")
     owner = Path(__file__).resolve(strict=True).parent.parent
     own_roots = (project, owner)
+    # The selected own environment can live under project/.venv. Keep only its
+    # actual runtime site roots when filtering authored project import paths.
+    runtime_paths = sysconfig.get_paths()
+    runtime_sites = {Path(runtime_paths[key]).resolve(strict=True) for key in ("purelib", "platlib")}
     original = sys.path[:]
     try:
         sys.path[:] = [
             entry
             for entry in original
-            if not any(Path(entry or os.getcwd()).resolve().is_relative_to(own) for own in own_roots)
+            if Path(entry or os.getcwd()).resolve() in runtime_sites
+            or not any(Path(entry or os.getcwd()).resolve().is_relative_to(own) for own in own_roots)
         ]
         sdk = importlib.import_module("infrastructure")
-        if not isinstance(sdk.__file__, str) or any(
-            Path(sdk.__file__).resolve(strict=True).is_relative_to(own) for own in own_roots
+        if not isinstance(sdk.__file__, str):
+            raise ImportError("declared platform SDK requires its actual source origin")
+        sdk_origin = Path(sdk.__file__).resolve(strict=True)
+        if any(sdk_origin.is_relative_to(own) for own in own_roots) and not any(
+            sdk_origin.is_relative_to(site) for site in runtime_sites
         ):
             raise ImportError("own project source cannot provide the declared platform SDK")
-        if sdk.__version__ != "4.0.1":
-            raise ImportError("the own project requires its declared platform 4.0.1 SDK")
+        if sdk.__version__ != platform_version:
+            raise ImportError(f"the own project requires its declared platform {platform_version} SDK")
     finally:
         sys.path[:] = original
     source = project / "src" / _PACKAGE

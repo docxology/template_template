@@ -263,6 +263,69 @@ class TestProjectAnalysisFromWorkspaceEdgeCases:
         assert result.config == {}
 
 
+class TestConsolidatedDocsManuscriptLayout:
+    """Regression coverage for the docs/manuscript/ consolidation."""
+
+    def test_workspace_with_only_docs_manuscript_config(self, tmp_path: Path) -> None:
+        """A docs/manuscript workspace is analysed, not silently skipped."""
+        from template_template.core.introspection import _project_analysis_from_workspace
+
+        workspace = tmp_path / "docs_only_project"
+        manuscript = workspace / "docs" / "manuscript"
+        manuscript.mkdir(parents=True)
+        (manuscript / "config.yaml").write_text("paper:\n  title: Docs layout\n", encoding="utf-8")
+        (manuscript / "01_intro.md").write_text("# Intro\n", encoding="utf-8")
+
+        result = _project_analysis_from_workspace(workspace)
+        assert result is not None
+        assert result.has_manuscript is True
+        assert result.chapter_count == 1
+
+    def test_coverage_config_reads_docs_manuscript(self, tmp_path: Path) -> None:
+        """analyze_test_coverage_config resolves the consolidated location."""
+        from template_template.core.introspection import analyze_test_coverage_config
+
+        workspace = tmp_path / "docs_only_project"
+        manuscript = workspace / "docs" / "manuscript"
+        manuscript.mkdir(parents=True)
+        (manuscript / "config.yaml").write_text("testing:\n  max_test_failures: 3\n", encoding="utf-8")
+
+        config = analyze_test_coverage_config(workspace)
+        assert config is not None
+        assert config.max_test_failures == 3
+
+
+class TestManuscriptSourceDir:
+    """The shared resolver understands both manuscript layouts."""
+
+    def test_docs_manuscript_is_preferred_when_only_it_exists(self, tmp_path: Path) -> None:
+        from template_template.core.paths import manuscript_source_dir
+
+        documentation = tmp_path / "docs" / "manuscript"
+        documentation.mkdir(parents=True)
+        assert manuscript_source_dir(tmp_path) == documentation
+
+    def test_populated_legacy_directory_still_wins(self, tmp_path: Path) -> None:
+        from template_template.core.paths import manuscript_source_dir
+
+        conventional = tmp_path / "manuscript"
+        conventional.mkdir()
+        (conventional / "01_intro.md").write_text("# Intro\n", encoding="utf-8")
+        (tmp_path / "docs" / "manuscript").mkdir(parents=True)
+        assert manuscript_source_dir(tmp_path) == conventional
+
+    def test_config_only_legacy_directory_does_not_shadow_docs(self, tmp_path: Path) -> None:
+        from template_template.core.paths import manuscript_source_dir
+
+        conventional = tmp_path / "manuscript"
+        conventional.mkdir()
+        (conventional / "config.yaml").write_text("paper:\n  title: staging\n", encoding="utf-8")
+        documentation = tmp_path / "docs" / "manuscript"
+        documentation.mkdir(parents=True)
+        (documentation / "01_intro.md").write_text("# Intro\n", encoding="utf-8")
+        assert manuscript_source_dir(tmp_path) == documentation
+
+
 class TestDiscoverProjectsPublicOnlyFalse:
     """public_only=False path in discover_projects."""
 

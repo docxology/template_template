@@ -447,7 +447,7 @@ class TestInjectMetrics:
 
     def test_render_all_chapters_real_manuscript(self, tmp_path):
         """render_all_chapters works on the real template manuscript directory."""
-        manuscript_dir = PROJECT_DIR / "manuscript"
+        manuscript_dir = PROJECT_DIR / "docs" / "manuscript"
         out_dir = tmp_path / "rendered"
         # A small fixture is sufficient for this file-copy smoke test; the live
         # round-trip test below enforces complete token resolution.
@@ -490,6 +490,18 @@ class TestInjectMetrics:
         out_dir.mkdir()
         (out_dir / "01_chapter.md").write_text("All 12 modules resolved.", encoding="utf-8")
         assert validate_all_resolved(out_dir) == []
+
+    def test_render_all_chapters_reports_unresolved_token_in_numbered_chapter(self, tmp_path):
+        source = tmp_path / "source"
+        source.mkdir()
+        (source / "01_chapter.md").write_text("Value: ${unbound_metric}", encoding="utf-8")
+
+        output = tmp_path / "hydrated"
+        render_all_chapters(source, {}, output)
+
+        assert validate_all_resolved(output) == [
+            "01_chapter.md: 1 unresolved token(s): ${unbound_metric}",
+        ]
 
     def test_discovery_criterion_divergence_is_documented(self):
         """Template and infrastructure discover_projects use intentionally different criteria.
@@ -536,7 +548,7 @@ class TestInjectMetrics:
         assert int(loaded["total_infra_python_files"]) >= 50
         assert loaded["infrastructure_version"] != "unknown"
         rendered_dir = tmp_path / "rendered"
-        render_all_chapters(PROJECT_DIR / "manuscript", loaded, rendered_dir)
+        render_all_chapters(PROJECT_DIR / "docs" / "manuscript", loaded, rendered_dir)
         assert validate_all_resolved(rendered_dir) == []
 
 
@@ -549,7 +561,7 @@ class TestSelfDescriptionPins:
     """
 
     def _section06_text(self) -> str:
-        return Path(PROJECT_DIR / "manuscript" / "06_infrastructure_modules.md").read_text(encoding="utf-8")
+        return Path(PROJECT_DIR / "docs" / "manuscript" / "06_infrastructure_modules.md").read_text(encoding="utf-8")
 
     def test_every_importable_package_has_a_section06_subsection(self):
         modules = discover_infrastructure_modules(REPO_ROOT)

@@ -14,7 +14,7 @@ Stage 02 (Analysis)
     └── inject_metrics.py → output/manuscript/*.md (seven rendered chapters)
 
 Stage 03 (Rendering)
-├── Discovers output/manuscript/*.md (preference over manuscript/)
+├── Discovers output/manuscript/*.md (preference over docs/manuscript/)
 ├── Pandoc: Markdown → LaTeX (with config.yaml metadata)
 ├── XeLaTeX: LaTeX → PDF (with biber for bibliography)
 └── Output: output/template_template/pdf/template_template_combined.pdf
@@ -44,11 +44,11 @@ Two scripts execute in alphabetical order:
 The pipeline's `scripts/pipeline/stage_03_render.py` calls
 `infrastructure/rendering/_manuscript_source.py::resolve_manuscript_dir`, the render
 hook that detects the presence of `output/manuscript/` and uses it instead of
-`manuscript/` (population of `output/manuscript/*.md` itself happens via
+`docs/manuscript/` (population of `output/manuscript/*.md` itself happens via
 `infrastructure/rendering/manuscript_injection.py::write_resolved_manuscript_tree`,
 invoked from Stage 02's `inject_metrics.py`). This means:
 
-1. The raw manuscript files with `${variable}` tokens stay untouched in `manuscript/`
+1. The raw manuscript files with `${variable}` tokens stay untouched in `docs/manuscript/`
 2. The rendered files with computed values live in `output/manuscript/`
 3. Stage 03 picks up the rendered files automatically
 
@@ -62,7 +62,7 @@ invoked from Stage 02's `inject_metrics.py`). This means:
 
 ### Key Configuration
 
-From `manuscript/config.yaml`:
+From `docs/manuscript/config.yaml`:
 
 ```yaml
 paper:
@@ -86,7 +86,7 @@ projects/templates/template_template/output/
 │   ├── pipeline_stages.png           # Figure 2
 │   ├── module_inventory.png          # Figure 3
 │   └── comparative_feature_matrix.png # Figure 4
-├── manuscript/
+├── docs/manuscript/
 │   ├── 00_abstract.md               # Rendered (no ${} tokens)
 │   ├── 02_introduction.md
 │   ├── 03a_architecture.md

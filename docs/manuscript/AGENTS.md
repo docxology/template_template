@@ -1,6 +1,6 @@
 # Template manuscript
 
-This paper uses its own repository as a case study. Edit the numbered Markdown files in `manuscript/`. The analysis script `scripts/generate_manuscript_metrics.py` writes `output/data/metrics.json` and fills the numbered chapters in `output/manuscript/`. Regenerate those files after changing the source. For repository totals that change between releases, link to the [generated counts](https://github.com/docxology/template/blob/main/docs/_generated/COUNTS.md).
+This paper uses its own repository as a case study. Edit the numbered Markdown files in `docs/manuscript/`. The analysis script `scripts/generate_manuscript_metrics.py` writes `output/data/metrics.json` and fills the numbered chapters in `output/manuscript/`. Regenerate those files after changing the source. For repository totals that change between releases, link to the [generated counts](https://github.com/docxology/template/blob/main/docs/_generated/COUNTS.md).
 
 ## Chapters
 

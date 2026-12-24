@@ -1,6 +1,6 @@
 # Reproducing a repository measurement
 
-Seven chapters follow one measurement from the source tree to a published figure. Start with the [introduction](02_introduction.md) for a runnable example. The [guide](../docs/manuscript_guide.md) describes the metrics, figures and chapter order.
+Seven chapters follow one measurement from the source tree to a published figure. Start with the [introduction](02_introduction.md) for a runnable example. The [guide](../manuscript_guide.md) describes the metrics, figures and chapter order.
 
 Keep the source templates here. The analysis fills the numbered files in `output/manuscript/` and copies `preamble.md`, `config.yaml` and `references.bib` alongside them.
 

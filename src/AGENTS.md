@@ -42,7 +42,7 @@ Module documentation: [`template_template/AGENTS.md`](template_template/AGENTS.m
 
 ## Publishing
 
-Release workflow (monorepo docs): [Publishing guide](https://github.com/docxology/template/blob/main/docs/guides/publishing-guide.md) and [Zenodo DOI strategy](https://github.com/docxology/template/blob/main/docs/guides/zenodo-doi-strategy.md). Concept DOI lives in `manuscript/config.yaml` → `publication.doi`.
+Release workflow (monorepo docs): [Publishing guide](https://github.com/docxology/template/blob/main/docs/guides/publishing-guide.md) and [Zenodo DOI strategy](https://github.com/docxology/template/blob/main/docs/guides/zenodo-doi-strategy.md). Concept DOI lives in `docs/manuscript/config.yaml` → `publication.doi`.
 
 ## See Also
 

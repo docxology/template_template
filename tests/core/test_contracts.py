@@ -17,7 +17,7 @@ from template_template.metrics.metrics import build_manuscript_metrics_dict
 
 from helpers import PROJECT_DIR, REPO_ROOT
 
-MATRIX = PROJECT_DIR / "manuscript" / "08f_appendix_matrix.md"
+MATRIX = PROJECT_DIR / "docs" / "manuscript" / "08f_appendix_matrix.md"
 
 
 def test_metrics_receipt_is_deterministic_and_rejects_stale_payload() -> None:

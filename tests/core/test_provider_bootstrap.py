@@ -18,7 +18,7 @@ PLATFORM_VERSION = tomllib.loads((PROJECT / "pyproject.toml").read_text())["tool
 PACKAGE = "template_template"
 
 
-_testing = yaml.safe_load((PROJECT / "manuscript/config.yaml").read_text()).get("testing", {})
+_testing = yaml.safe_load((PROJECT / "docs" / "manuscript" / "config.yaml").read_text()).get("testing", {})
 DOMAIN_EXPECTATION = {
     key: _testing.get(key, 0) for key in ("max_test_failures", "max_infra_test_failures", "max_project_test_failures")
 }
@@ -35,8 +35,13 @@ ALIASED_MODULE = "template_template.core.introspection"
 
 def _copy_project(tmp_path: Path) -> Path:
     project = tmp_path / PACKAGE
-    for name in ("src", "scripts", "manuscript"):
+    for name in ("src", "scripts"):
         shutil.copytree(PROJECT / name, project / name, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(
+        PROJECT / "docs" / "manuscript",
+        project / "docs" / "manuscript",
+        ignore=shutil.ignore_patterns("__pycache__"),
+    )
     shutil.copy2(PROJECT / "pyproject.toml", project / "pyproject.toml")
     return project
 

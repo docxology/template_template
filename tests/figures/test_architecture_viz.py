@@ -192,7 +192,7 @@ def test_generate_all_architecture_figures_returns_four_paths(tmp_path: Path) ->
         "fig:template-module-inventory",
         "fig:template-comparative-matrix",
     }
-    manuscript_dir = PROJECT_DIR / "manuscript"
+    manuscript_dir = PROJECT_DIR / "docs" / "manuscript"
     assert validate_figure_registry(registry_path, manuscript_dir, require_accessibility=True) == (True, [])
 
     paths[0].unlink()

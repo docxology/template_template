@@ -36,6 +36,48 @@ _CHAPTER_PATTERN = re.compile(r"^\d")
 # Non-chapter files to copy verbatim (preamble, bib, etc.)
 _ANCILLARY_EXTENSIONS = {".bib", ".tex", ".yaml", ".yml"}
 
+# Markdown inline links/images and the slide-panel manifest attribute carried by
+# figure images. Both may point outside the manuscript source directory.
+_LINK_PATTERN = re.compile(
+    r"(?P<link_open>\]\()(?P<link>[^)\n]+)(?P<link_close>\))|"
+    r'(?P<attr_open>data-slide-manifest=")(?P<manifest>[^"\n]+)(?P<attr_close>")'
+)
+
+
+def _rewrite_relative_link(target: str, source_dir: Path, output_dir: Path) -> str:
+    """Re-express a source-relative *target* so it resolves from *output_dir*.
+
+    Rendered chapters live under ``output/manuscript/`` while sources live under
+    ``docs/manuscript/``, so a path such as ``../../output/figures/x.png`` must
+    become ``../figures/x.png``. Links to files that are copied alongside the
+    chapter (same directory) keep their name.
+    """
+    path_part, separator, anchor = target.partition("#")
+    if not path_part or "://" in path_part or path_part.startswith(("/", "#")):
+        return target
+    resolved = (source_dir / path_part).resolve()
+    try:
+        resolved.relative_to(source_dir.resolve())
+    except ValueError:
+        new_path = Path(os.path.relpath(resolved, output_dir.resolve())).as_posix()
+    else:
+        new_path = path_part
+    return new_path + separator + anchor
+
+
+def _rewrite_relative_links(text: str, source_dir: Path, output_dir: Path) -> str:
+    """Rewrite relative Markdown link and slide-manifest targets in *text*."""
+
+    def replace(match: re.Match[str]) -> str:
+        if match.group("link") is not None:
+            target, separator, remainder = match.group("link").partition(" ")
+            rewritten = _rewrite_relative_link(target, source_dir, output_dir)
+            return match.group("link_open") + rewritten + separator + remainder + match.group("link_close")
+        rewritten = _rewrite_relative_link(match.group("manifest"), source_dir, output_dir)
+        return match.group("attr_open") + rewritten + match.group("attr_close")
+
+    return _LINK_PATTERN.sub(replace, text)
+
 
 def load_metrics(metrics_path: Path) -> dict[str, Any]:
     """Load and validate a metrics JSON file.
@@ -104,6 +146,7 @@ def render_chapter(source_md: Path, metrics: dict[str, Any], output_dir: Path) -
         raise
 
     rendered = Template(source_text).safe_substitute(metrics)
+    rendered = _rewrite_relative_links(rendered, source_md.parent, output_dir)
 
     # Warn about any unresolved tokens that remain.
     #

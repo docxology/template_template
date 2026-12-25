@@ -59,7 +59,9 @@ def count_docs_markdown_files(repo_root: Path) -> int:
 
     count = 0
     for path in docs_dir.rglob("*.md"):
-        if not any(part in _EXCLUDED_DOC_DIRS for part in path.parts):
+        # Inspect segments below ``docs/`` only: a checkout living under an
+        # ancestor named e.g. ``output`` must not zero every docs count.
+        if not any(part in _EXCLUDED_DOC_DIRS for part in path.relative_to(docs_dir).parts):
             count += 1
     return count
 

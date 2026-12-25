@@ -453,6 +453,103 @@ class TestAnalyzeTestCoverageConfigYAMLError:
         assert result.max_project_test_failures == 0
 
 
+class TestAnalyzeTestCoverageConfigNonMappingYAML:
+    """Valid YAML that is not a mapping must not raise AttributeError."""
+
+    @pytest.mark.parametrize("content", ["testing:\n", "testing: []\n", "testing: null\n"])
+    def test_empty_or_non_mapping_testing_section_uses_zero_defaults(self, tmp_path: Path, content: str) -> None:
+        from template_template.core.introspection import CoverageConfig, analyze_test_coverage_config
+
+        project = tmp_path / "proj"
+        (project / "manuscript").mkdir(parents=True)
+        (project / "manuscript" / "config.yaml").write_text(content, encoding="utf-8")
+
+        assert analyze_test_coverage_config(project) == CoverageConfig(
+            project_name="proj",
+            max_test_failures=0,
+            max_infra_test_failures=0,
+            max_project_test_failures=0,
+        )
+
+    @pytest.mark.parametrize("content", ["- item\n", "just a string\n"])
+    def test_non_mapping_root_config_returns_none(self, tmp_path: Path, content: str) -> None:
+        from template_template.core.introspection import analyze_test_coverage_config
+
+        project = tmp_path / "proj"
+        (project / "manuscript").mkdir(parents=True)
+        (project / "manuscript" / "config.yaml").write_text(content, encoding="utf-8")
+
+        assert analyze_test_coverage_config(project) is None
+
+    @pytest.mark.parametrize("content", ["- item\n", "just a string\n"])
+    def test_workspace_never_stores_non_mapping_config(self, tmp_path: Path, content: str) -> None:
+        from template_template.core.introspection import _project_analysis_from_workspace
+
+        workspace = tmp_path / "proj"
+        manuscript = workspace / "manuscript"
+        manuscript.mkdir(parents=True)
+        (manuscript / "config.yaml").write_text(content, encoding="utf-8")
+        (manuscript / "01_intro.md").write_text("# Intro\n", encoding="utf-8")
+
+        result = _project_analysis_from_workspace(workspace)
+        assert result is not None
+        assert result.config == {}
+
+
+class TestExclusionRelativeToCheckoutRoot:
+    """Exclusion filters inspect segments below the checkout root only."""
+
+    def test_ancestor_named_build_output_or_archive_does_not_zero_counts(self, tmp_path: Path) -> None:
+        from template_template.core.introspection import (
+            _project_analysis_from_workspace,
+            discover_infrastructure_modules,
+        )
+        from template_template.metrics.metrics import count_docs_markdown_files
+
+        for ancestor in ("build", "output", "archive"):
+            repo = tmp_path / ancestor / "repo"
+            module = repo / "infrastructure" / "core"
+            module.mkdir(parents=True)
+            (module / "__init__.py").write_text("", encoding="utf-8")
+            (module / "tool.py").write_text("VALUE = 1\n", encoding="utf-8")
+            (repo / "docs").mkdir()
+            (repo / "docs" / "guide.md").write_text("# guide\n", encoding="utf-8")
+            workspace = repo / "projects" / "templates" / "demo"
+            manuscript = workspace / "docs" / "manuscript"
+            manuscript.mkdir(parents=True)
+            (manuscript / "config.yaml").write_text("paper:\n  title: Demo\n", encoding="utf-8")
+            (manuscript / "01_intro.md").write_text("# Intro\n", encoding="utf-8")
+            (workspace / "src" / "demo").mkdir(parents=True)
+            (workspace / "src" / "demo" / "mod.py").write_text("VALUE = 1\n", encoding="utf-8")
+
+            modules = discover_infrastructure_modules(repo)
+            assert [m.python_file_count for m in modules] == [2], ancestor
+            assert count_docs_markdown_files(repo) == 1, ancestor
+            analysis = _project_analysis_from_workspace(workspace)
+            assert analysis is not None
+            assert analysis.src_module_count == 1, ancestor
+
+    def test_in_tree_excluded_directories_are_still_skipped(self, tmp_path: Path) -> None:
+        from template_template.core.introspection import _is_excluded_path, discover_infrastructure_modules
+        from template_template.metrics.metrics import count_docs_markdown_files
+
+        repo = tmp_path / "repo"
+        module = repo / "infrastructure" / "core"
+        (module / "build").mkdir(parents=True)
+        (module / "build" / "generated.py").write_text("VALUE = 1\n", encoding="utf-8")
+        (module / "tool.py").write_text("VALUE = 2\n", encoding="utf-8")
+        docs = repo / "docs"
+        (docs / "__pycache__").mkdir(parents=True)
+        (docs / "__pycache__" / "skip.md").write_text("# skip\n", encoding="utf-8")
+        (docs / "keep.md").write_text("# keep\n", encoding="utf-8")
+
+        modules = discover_infrastructure_modules(repo)
+        assert [m.python_file_count for m in modules] == [1]
+        assert count_docs_markdown_files(repo) == 1
+        assert _is_excluded_path(module / "build" / "generated.py", module)
+        assert not _is_excluded_path(module / "tool.py", module)
+
+
 class TestBuildInfrastructureReportVersionFallback:
     """build_infrastructure_report populates infrastructure version from the live package."""
 

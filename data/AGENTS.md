@@ -19,6 +19,7 @@ introspection.
 | `source_tier` | Trust tier for validation |
 | `freshness` | Staleness policy |
 | `artifact_path` | Optional path to backing file |
+| `source_root` | Optional: `project` (default) resolves against the project checkout; `repository` resolves against the Layer-1 repository root |
 
 ## Edit protocol
 

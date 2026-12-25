@@ -30,21 +30,39 @@ def test_metrics_dict_has_expected_keys() -> None:
     assert expected_keys.issubset(metrics.keys()), f"Missing keys: {expected_keys - set(metrics.keys())}"
 
 
-def test_metrics_dict_counts_are_positive() -> None:
-    """Core live-count metrics must be positive integers, not stale zeros."""
-    metrics = build_manuscript_metrics_dict(REPO_ROOT)
+def _assert_always_positive(metrics: dict[str, object]) -> None:
+    """Assert every always-positive live count exists and is greater than zero."""
     # Only check counts that must always be positive in a healthy repo
     always_positive_keys = [
         "module_count",
         "project_count",
-        "pipeline_stage_count",
-        "python_file_count",
+        "stage_count",
+        "total_infra_python_files",
     ]
     for key in always_positive_keys:
-        if key in metrics:
-            value = metrics[key]
-            if isinstance(value, int):
-                assert value > 0, f"Stale zero count for {key}: {value}"
+        assert key in metrics, f"missing metric key {key}"
+        value = metrics[key]
+        assert isinstance(value, int) and value > 0, f"Stale zero count for {key}: {value}"
+
+
+def test_metrics_dict_counts_are_positive() -> None:
+    """Core live-count metrics must be positive integers, not stale zeros."""
+    _assert_always_positive(build_manuscript_metrics_dict(REPO_ROOT))
+
+
+def test_positive_count_control_rejects_zeroed_or_missing_keys() -> None:
+    """Negative control: zeroed or renamed live counts fail the guard loudly."""
+    metrics = build_manuscript_metrics_dict(REPO_ROOT)
+    for key in ("stage_count", "total_infra_python_files"):
+        zeroed = dict(metrics)
+        zeroed[key] = 0
+        with pytest.raises(AssertionError, match="Stale zero count"):
+            _assert_always_positive(zeroed)
+
+        renamed = dict(metrics)
+        renamed.pop(key)
+        with pytest.raises(AssertionError, match="missing metric key"):
+            _assert_always_positive(renamed)
 
 
 def test_generated_metrics_json_matches_live_repo_when_present() -> None:

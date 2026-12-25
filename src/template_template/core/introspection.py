@@ -47,9 +47,20 @@ _EXCLUDED_DIRS = frozenset(
 )
 
 
-def _is_excluded_path(p: Path) -> bool:
-    """Return True if path contains any excluded directory segment."""
-    return any(part in _EXCLUDED_DIRS for part in p.parts)
+def _is_excluded_path(p: Path, base: Path | None = None) -> bool:
+    """Return True if *p* lies under an excluded directory segment.
+
+    When *base* is supplied only the segments below it are inspected. A checkout
+    whose ancestor directories are named ``build``, ``output`` or ``archive``
+    must not have every file excluded, so absolute ancestor names are ignored.
+    """
+    parts = p.parts
+    if base is not None:
+        try:
+            parts = p.relative_to(base).parts
+        except ValueError:
+            parts = p.parts
+    return any(part in _EXCLUDED_DIRS for part in parts)
 
 
 def _iter_matching_files(base: Path, pattern: str) -> "list[Path]":
@@ -210,7 +221,7 @@ def discover_infrastructure_modules(repo_root: Path) -> list[ModuleInfo]:
             continue
 
         init_path = child / "__init__.py"
-        py_files = [f for f in child.rglob("*.py") if not _is_excluded_path(f)]
+        py_files = [f for f in child.rglob("*.py") if not _is_excluded_path(f, child)]
 
         public_symbols: list[str] = []
         if init_path.is_file():
@@ -252,9 +263,14 @@ def _project_analysis_from_workspace(child: Path) -> ProjectAnalysis | None:
     config: dict[str, Any] = {}
     try:
         with open(config_path, encoding="utf-8") as handle:
-            config = yaml.safe_load(handle) or {}
+            loaded = yaml.safe_load(handle)
     except (OSError, ValueError, yaml.YAMLError) as exc:
         logger.warning(f"Could not load config for {child.name}: {exc}")
+    else:
+        if isinstance(loaded, dict):
+            config = loaded
+        elif loaded is not None:
+            logger.warning(f"Config root is not a mapping for {child.name}; ignoring")
 
     chapters: list[Path] = []
     if manuscript_dir.is_dir():
@@ -273,7 +289,7 @@ def _project_analysis_from_workspace(child: Path) -> ProjectAnalysis | None:
 
     src_dir = child / "src"
     src_modules = (
-        [f for f in src_dir.rglob("*.py") if not _is_excluded_path(f) and f.name != "__init__.py"]
+        [f for f in src_dir.rglob("*.py") if not _is_excluded_path(f, src_dir) and f.name != "__init__.py"]
         if src_dir.is_dir()
         else []
     )
@@ -453,12 +469,19 @@ def analyze_test_coverage_config(project_dir: Path) -> CoverageConfig | None:
 
     try:
         with open(config_path, encoding="utf-8") as handle:
-            config = yaml.safe_load(handle) or {}
+            config = yaml.safe_load(handle)
     except (OSError, ValueError, yaml.YAMLError) as exc:
         logger.warning(f"Could not parse config: {exc}")
         return None
 
-    testing = config.get("testing", {})
+    if not isinstance(config, dict):
+        logger.warning(f"Config root is not a mapping in {config_path}; ignoring")
+        return None
+
+    testing = config.get("testing")
+    if not isinstance(testing, dict):
+        testing = {}
+
     return CoverageConfig(
         project_name=project_dir.name,
         max_test_failures=testing.get("max_test_failures", 0),

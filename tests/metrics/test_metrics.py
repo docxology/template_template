@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from template_template.core.introspection import ModuleInfo
@@ -16,7 +17,7 @@ from template_template.metrics.metrics import (
     format_count,
 )
 
-from helpers import REPO_ROOT
+from helpers import PROJECT_DIR, REPO_ROOT
 
 
 class TestCountTestFunctions:
@@ -204,3 +205,65 @@ class TestBuildManuscriptMetricsDict:
             assert f"project_{name}_test_count" not in metrics, (
                 f"Archived project '{name}' leaked into metrics — confidentiality breach"
             )
+
+
+_LINK_RE = re.compile(r"\]\(([^)\s]+)\)|data-slide-manifest=\"([^\"]+)\"")
+
+
+def _relative_links(text: str) -> list[str]:
+    links: list[str] = []
+    for match in _LINK_RE.finditer(text):
+        target = match.group(1) or match.group(2)
+        if target and "://" not in target and not target.startswith(("#", "/")):
+            links.append(target)
+    return links
+
+
+def _broken_links(directory: Path, pattern: str = "*.md") -> list[tuple[str, str]]:
+    broken: list[tuple[str, str]] = []
+    for md_file in sorted(directory.glob(pattern)):
+        for link in _relative_links(md_file.read_text(encoding="utf-8")):
+            path_part = link.partition("#")[0]
+            if not (md_file.parent / path_part).resolve().is_file():
+                broken.append((md_file.name, link))
+    return broken
+
+
+class TestManuscriptFigureLinks:
+    """Figure and slide-manifest links resolve from their own directory."""
+
+    def test_source_manuscript_links_resolve(self) -> None:
+        manuscript_dir = PROJECT_DIR / "docs" / "manuscript"
+        assert _broken_links(manuscript_dir) == []
+
+    def test_rendered_manuscript_links_resolve(self) -> None:
+        rendered_dir = PROJECT_DIR / "output" / "manuscript"
+        assert _broken_links(rendered_dir, "[0-9]*.md") == []
+
+    def test_render_chapter_rewrites_links_relative_to_output_dir(self, tmp_path: Path) -> None:
+        from template_template.metrics.inject_metrics import render_chapter
+
+        source_dir = tmp_path / "docs" / "manuscript"
+        output_dir = tmp_path / "output" / "manuscript"
+        source_dir.mkdir(parents=True)
+        output_dir.mkdir(parents=True)
+        figures = tmp_path / "output" / "figures"
+        figures.mkdir(parents=True)
+        (figures / "overview.png").write_bytes(b"png")
+        (figures / "overview.panels.json").write_text("{}", encoding="utf-8")
+        (source_dir / "03_methods.md").write_text("# Methods\n", encoding="utf-8")
+        chapter = source_dir / "04_results.md"
+        chapter.write_text(
+            '![Overview](../../output/figures/overview.png)'
+            '{data-slide-manifest="../../output/figures/overview.panels.json"}\n'
+            "See [Methods](03_methods.md).\n",
+            encoding="utf-8",
+        )
+
+        rendered = render_chapter(chapter, {}, output_dir)
+        text = rendered.read_text(encoding="utf-8")
+        assert "](../figures/overview.png)" in text
+        assert 'data-slide-manifest="../figures/overview.panels.json"' in text
+        assert "(03_methods.md)" in text
+        assert "docs/manuscript" not in text
+        assert (rendered.parent / "../figures/overview.png").resolve() == (figures / "overview.png").resolve()

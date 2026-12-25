@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 import yaml
 
 from infrastructure.core.config.schema import ResolvedTestingConfig
@@ -43,11 +44,58 @@ def test_policy_ledger_matches_executable_sources() -> None:
     assert claims["figure-render-dpi"]["value"] == FIGURE_DPI
 
 
+def _ledger_source_path(row: dict[str, object]) -> Path:
+    """Resolve a ledger artifact path against the root its ``source_root`` names."""
+    source_root = str(row.get("source_root", "project"))
+    if source_root == "repository":
+        root = REPO_ROOT
+    elif source_root == "project":
+        root = PROJECT_DIR
+    else:
+        raise ValueError(f"unknown claim ledger source_root: {source_root!r}")
+    return root / str(row["artifact_path"])
+
+
+def _assert_ledger_paths_exist(claims: dict[str, dict[str, object]]) -> None:
+    for claim_id, row in claims.items():
+        source_path = _ledger_source_path(row)
+        assert source_path.is_file(), f"{claim_id} source does not exist: {source_path}"
+
+
 def test_claim_ledger_source_paths_exist() -> None:
     """A ledger row may not point at a missing or aspirational artifact."""
-    for claim_id, row in _ledger_claims().items():
-        source_path = PROJECT_DIR / str(row["artifact_path"])
-        assert source_path.is_file(), f"{claim_id} source does not exist: {source_path}"
+    _assert_ledger_paths_exist(_ledger_claims())
+
+
+def test_claim_ledger_rejects_missing_project_and_repository_paths() -> None:
+    """Negative control: missing paths fail for either root kind."""
+    with pytest.raises(AssertionError, match="missing-project source does not exist"):
+        _assert_ledger_paths_exist(
+            {
+                "missing-project": {
+                    "artifact_path": "docs/does-not-exist.md",
+                    "source_root": "project",
+                }
+            }
+        )
+    with pytest.raises(AssertionError, match="missing-repository source does not exist"):
+        _assert_ledger_paths_exist(
+            {
+                "missing-repository": {
+                    "artifact_path": "infrastructure/does_not_exist.py",
+                    "source_root": "repository",
+                }
+            }
+        )
+    with pytest.raises(ValueError, match="unknown claim ledger source_root"):
+        _assert_ledger_paths_exist(
+            {
+                "bad-root": {
+                    "artifact_path": "pyproject.toml",
+                    "source_root": "somewhere-else",
+                }
+            }
+        )
 
 
 def test_source_manuscript_has_no_unsupported_evidence_tokens() -> None:

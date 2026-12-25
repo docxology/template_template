@@ -5,7 +5,8 @@ claims:
     source: infrastructure/core/config/schema.py ResolvedTestingConfig.infra_coverage_threshold
     source_tier: claim_ledger
     freshness: active
-    artifact_path: ../../../infrastructure/core/config/schema.py
+    artifact_path: infrastructure/core/config/schema.py
+    source_root: repository
   - claim_id: project-coverage-floor
     kind: number
     value: 90
@@ -89,11 +90,13 @@ claims:
     source: infrastructure/config/secure_config.yaml — documented lower bound for overlay_opacity
     source_tier: claim_ledger
     freshness: active
-    artifact_path: ../../../infrastructure/config/secure_config.yaml
+    artifact_path: infrastructure/config/secure_config.yaml
+    source_root: repository
   - claim_id: steganography-overlay-strong-bound
     kind: number
     value: 0.30
     source: infrastructure/config/secure_config.yaml — documented upper bound for overlay_opacity
     source_tier: claim_ledger
     freshness: active
-    artifact_path: ../../../infrastructure/config/secure_config.yaml
+    artifact_path: infrastructure/config/secure_config.yaml
+    source_root: repository

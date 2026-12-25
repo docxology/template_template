@@ -50,6 +50,8 @@ the commands above and the repository's generated counts report.
 | `TestDiscoverProjectsPublicOnlyFalse` | 2 | `public_only=False` + workspace-without-config skip |
 | `TestCandidateWorkspacesFlatChild` | 3 | Flat (non-typed-subfolder) workspace children under `projects/` |
 | `TestAnalyzeTestCoverageConfigYAMLError` | 2 | YAML parse error returns None; no-testing-key defaults |
+| `TestAnalyzeTestCoverageConfigNonMappingYAML` | 7 | Empty/non-mapping `testing:` defaults and non-mapping root returns None |
+| `TestExclusionRelativeToCheckoutRoot` | 2 | Excluded ancestors ignored; in-tree excluded dirs still skipped |
 | `TestBuildInfrastructureReportVersionFallback` | 2 | Version populated; minimal-repo produces valid report |
 | `TestRenderChapterOSError` | 1 | OSError propagates from `render_chapter` |
 | `TestRenderAllChaptersEdgeCases` | 2 | Missing manuscript dir; subdirectory skip |
@@ -61,7 +63,7 @@ the commands above and the repository's generated counts report.
 
 ## Additional Test Modules
 
-- `metrics/test_metrics.py`: verifies count helpers (`count_test_functions`, `count_docs_markdown_files`), `format_count`, `build_module_inventory_table`, and real-repo metric dictionary shape.
+- `metrics/test_metrics.py`: verifies count helpers (`count_test_functions`, `count_docs_markdown_files`), `format_count`, `build_module_inventory_table`, manuscript figure/manifest link resolution, and real-repo metric dictionary shape.
 - `figures/test_architecture_viz.py`: verifies comparative matrix invariants (shape, value range, label count) and PNG file generation for all 4 figures.
 - `core/test_confidentiality.py`: negative controls proving private project names never reach public metrics or manuscript.
 - `metrics/test_evidence_contract.py`: binds coverage and figure-policy tokens to executable sources, validates the full manuscript registry, and proves an unregistered result is rejected.

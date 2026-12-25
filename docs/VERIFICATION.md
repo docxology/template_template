@@ -21,12 +21,17 @@ Expected: all tests passed, 90%+ coverage on `src/template_template/`.
 uv run python projects/templates/template_template/scripts/generate_architecture_viz.py
 ```
 
-Expected: four PNG files under `projects/templates/template_template/output/figures/`:
+Expected: four architecture PNG files under `projects/templates/template_template/output/figures/`:
 
 - `architecture_overview.png`
-- `pipeline_stages.png` — YAML DAG (${pipeline_stages_declared} stages)
+- `pipeline_stages.png` — YAML DAG (declared stages from `pipeline.yaml`)
 - `module_inventory.png`
 - `comparative_feature_matrix.png`
+
+The same script writes a `*.panels.json` manifest and per-panel `*.labels.json`
+for each figure plus `figure_registry.json`. The tracked
+`transmission_integrity_strip.png` and `transmission_pairing.png` in
+`output/figures/` are produced by the transmission pipeline, not by this script.
 
 ## 3. Generate Metrics and Inject Variables
 
@@ -37,7 +42,7 @@ uv run python projects/templates/template_template/scripts/generate_manuscript_m
 Expected:
 
 - `output/data/metrics.json` — includes `pipeline_stages_declared`, `pipeline_stages_core_only`, `public_exemplar_list`
-- `output/manuscript/*.md` — numbered chapters without unresolved `${...}` tokens
+- `output/manuscript/*.md` — numbered chapters without unresolved `${...}` tokens, with figure and `data-slide-manifest` links rewritten to resolve from `output/manuscript/`
 
 ## 4. Introspection Sanity Check
 
@@ -71,10 +76,10 @@ uv run python scripts/pipeline/stage_03_render.py --project templates/template_t
 | Check | Pass criteria |
 |-------|---------------|
 | Tests | All passed, ≥90% cov on `src/template_template/` |
-| Figures | 4 PNG files in `output/figures/` |
+| Figures | 4 architecture PNGs plus panel manifests and `figure_registry.json` in `output/figures/` |
 | Metrics | Valid JSON; pipeline keys present |
-| Manuscript | No unresolved `${` in numbered chapters |
-| Introspection | 16 declared stages, 8 core-only |
+| Manuscript | No unresolved `${` in numbered chapters; figure and manifest links resolve from `output/manuscript/` |
+| Introspection | `pipeline_stages_declared >= 14`, `pipeline_stages_core_only == 8`, `pipeline_stages_default_full == 10` (from live report) |
 
 ## Common Issues
 

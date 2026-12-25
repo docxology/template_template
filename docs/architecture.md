@@ -40,15 +40,15 @@ Exports:
 
 - **`build_infrastructure_report(repo_root) → InfrastructureReport`**: modules, projects, YAML pipeline stages, numbered scripts, file counts
 - **`load_pipeline_stages_from_yaml(repo_root)`**: parses `infrastructure/core/pipeline/pipeline.yaml`
-- **`enumerate_numbered_scripts(scripts_dir)`**: `scripts/NN_*.py` inventory only
+- **`enumerate_numbered_scripts(scripts_dir)`**: `scripts/pipeline/stage_NN_<name>.py` inventory only
 - **`resolve_template_repo_root(project_dir)`**: finds Layer-1 repo from WIP/private paths
-- **`discover_projects(repo_root)`**: manuscript workspaces across flat children plus typed subfolders (`templates/`, `active/`, `working/`, `ongoing/`, `archive/`), returning bare leaf names
+- **`discover_projects(repo_root)`**: canonical public workspaces only by default (`public_only=True`, restricted to `PUBLIC_PROJECT_NAMES` under `projects/templates/`), returning bare leaf names. `public_only=False` retains broader local discovery (flat children plus `templates/`, `active/`, `working/`, `ongoing/`, `archive/`) for non-published diagnostics
 
 `InfrastructureReport` properties:
 
-- `pipeline_stages_declared` — YAML stage count (16 as of 2026-07-07; live re-derived, see `docs/manuscript/AGENTS.md`)
-- `pipeline_stages_default_full` — default full run (10)
-- `pipeline_stages_core_only` — `--mode core` (8)
+- `pipeline_stages_declared` — YAML stages declared in `pipeline.yaml` (live re-derived, see `docs/manuscript/AGENTS.md`)
+- `pipeline_stages_default_full` — stages selected by the default full run (excludes opt-in tags)
+- `pipeline_stages_core_only` — stages selected by `--mode core`
 
 ### `figures/architecture_viz.py`
 

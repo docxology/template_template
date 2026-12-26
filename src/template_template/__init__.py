@@ -98,3 +98,5 @@ __all__ = [
     "generate_comparative_feature_matrix",
     "generate_all_architecture_figures",
 ]
+
+__version__ = "2.0.0"

@@ -181,3 +181,8 @@ source/runtime custody and release acceptance. The complete suites and
 native/provider acceptance remain opt-in; see [monorepo functional CI and
 hardening](https://github.com/docxology/template/blob/main/docs/development/ci.md)
 for commands and the evidence each lane establishes.
+
+## Repository standard
+
+- License: see `LICENSE`.
+- Citation: see `CITATION.cff` and `docs/releases/`.

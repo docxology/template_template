@@ -1,4 +1,4 @@
-# API index — compliance-template_template
+# API index — template_template
 
 Generated-by-hand starting point; refine with the repository's real public API.
 

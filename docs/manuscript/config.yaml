@@ -72,3 +72,12 @@ testing:
   max_test_failures: 0
   max_infra_test_failures: 3
   max_project_test_failures: 0
+
+files:
+  - "00_abstract.md"
+  - "02_introduction.md"
+  - "03a_architecture.md"
+  - "04_results.md"
+  - "05c_comparison.md"
+  - "06_infrastructure_modules.md"
+  - "08f_appendix_matrix.md"

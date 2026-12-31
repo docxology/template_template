@@ -1,4 +1,4 @@
-# Template Meta-Project Verification
+# Template Meta-Project monorepo verification
 
 Verification procedure and expected oracles, not a record of an exercised run.
 
@@ -6,7 +6,7 @@ Verification procedure and expected oracles, not a record of an exercised run.
 
 The qualified commands in sections 1–5 run from the **public monorepo root**.
 For the standalone own-suite command and required admitted SDK/DATA preparation,
-see [`../README.md`](../README.md#standalone-complete-source-data).
+see the [standalone verification guide](verification.md).
 
 ```bash
 uv run pytest projects/templates/template_template/tests/ -v --tb=short \

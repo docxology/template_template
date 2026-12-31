@@ -12,13 +12,46 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: template_template
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: '3.12'
-      - name: Run tests
+          path: template_template
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: template_template/.python-version
+      - name: Install locked SDK and test dependencies
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install pytest pyyaml
-          python -m pytest -q
+          python -m pip install uv
+          uv sync --locked --extra dev --no-install-project --python "$(command -v python)"
+      - name: Check standalone documentation, metadata and workflows
+        run: |
+          .venv/bin/python -I -m unittest discover -s .github/checks -p 'test_standalone.py'
+      - name: Require independently admitted source identifiers
+        env:
+          COMMIT: ${{ vars.TEMPLATE_PUBLIC_REFERENCE_COMMIT }}
+          FINGERPRINT: ${{ vars.TEMPLATE_PUBLIC_REFERENCE_FINGERPRINT }}
+        run: |
+          if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ || ! "$FINGERPRINT" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Set the two admitted public reference variables documented in docs/verification.md"
+            exit 1
+          fi
+      - name: Prepare separate public reference with its pinned submodule
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: docxology/template
+          ref: ${{ vars.TEMPLATE_PUBLIC_REFERENCE_COMMIT }}
+          path: reference
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run the complete standalone suite
+        env:
+          TEMPLATE_PUBLIC_REFERENCE_ROOT: ${{ github.workspace }}/reference
+          TEMPLATE_PUBLIC_REFERENCE_COMMIT: ${{ vars.TEMPLATE_PUBLIC_REFERENCE_COMMIT }}
+          TEMPLATE_PUBLIC_REFERENCE_FINGERPRINT: ${{ vars.TEMPLATE_PUBLIC_REFERENCE_FINGERPRINT }}
+        run: .venv/bin/python -I -m pytest tests/ --cov=src --cov-fail-under=90

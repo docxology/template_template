@@ -5,7 +5,8 @@
 | [README.md](README.md) | Documentation front door |
 | [repository-standard.md](repository-standard.md) | Public-repository standard |
 | [documentation-index.md](documentation-index.md) | This index |
-| [verification.md](verification.md) | Verification commands and evidence |
+| [verification.md](verification.md) | Standalone verification commands and evidence |
+| [monorepo-verification.md](monorepo-verification.md) | Monorepo checks and expected results |
 | [guides/getting-started.md](guides/getting-started.md) | Setup and local checks |
 | [guides/testing.md](guides/testing.md) | Tests and CI |
 | [guides/manuscript-rendering.md](guides/manuscript-rendering.md) | Manuscript validation and rendering |

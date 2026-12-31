@@ -7,7 +7,8 @@ Technical documentation for the `template` meta-project — the self-referential
 | Document | Purpose |
 |----------|---------|
 | [AGENTS.md](AGENTS.md) | Directory index and AI agent instructions |
-| [VERIFICATION.md](VERIFICATION.md) | Sub-minute verification routine |
+| [verification.md](verification.md) | Standalone environment, suite and workflows |
+| [monorepo-verification.md](monorepo-verification.md) | Monorepo tests, figures and introspection |
 | [architecture.md](architecture.md) | Project architecture and data flow |
 | [testing_philosophy.md](testing_philosophy.md) | Zero-mock standard and test categories |
 | [manuscript_guide.md](manuscript_guide.md) | Seven-chapter manuscript structure and variable injection |

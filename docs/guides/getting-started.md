@@ -4,10 +4,7 @@ A self-referential research study that programmatically analyzes and documents t
 
 ## Run the local checks
 
-```bash
-python -m pytest -q
-```
-
-Inspect [../verification.md](../verification.md) for what each check proves and
-[../repository-standard.md](../repository-standard.md) for the repository
-contract.
+Follow the [standalone verification guide](../verification.md) to install
+the locked SDK and run the documentation and metadata checks. The full
+suite also needs an independently admitted public source reference.
+See the [repository standard](../repository-standard.md) for the contract.

@@ -129,7 +129,8 @@ uv run python projects/templates/template_template/scripts/generate_manuscript_m
 | Rendered chapters | `output/manuscript/*.md` |
 | Figures | `output/figures/*.png` |
 
-See [`docs/VERIFICATION.md`](docs/VERIFICATION.md) for the full gate checklist.
+See the [monorepo checklist](docs/monorepo-verification.md) and the
+[standalone verification guide](docs/verification.md).
 
 The metrics payload carries a schema-versioned receipt, and the comparative
 matrix is checked in lockstep against the manuscript capability rows. The
@@ -170,18 +171,17 @@ After explicit SDK/dev preparation, run `python -I -m pytest tests/ --cov=src --
 Public metrics enumerate only the exact canonical qualified public roster paths under projects/templates. Local lifecycle or flat aliases with a public leaf name remain available only to explicit public_only=False diagnostics; they cannot enter published counts. Canonical public directory redirects are refused.
 
 
-## Optional hardening
+## Standalone CI
 
-Functional CI — building this template's wheel and running focused behavioral
-tests — runs in the [canonical `docxology/template` monorepo](https://github.com/docxology/template).
-The standalone mirror also has [CI](.github/workflows/ci.yml) for `python -m pytest -q`
-and [manuscript validation](.github/workflows/manuscript-validation.yml) for
-source files and rendered hashes. Use the commands above for local verification.
-Further hardening can add outside-checkout provider installation, exhaustive
-source/runtime custody and release acceptance. The complete suites and
-native/provider acceptance remain opt-in; see [monorepo functional CI and
-hardening](https://github.com/docxology/template/blob/main/docs/development/ci.md)
-for commands and the evidence each lane establishes.
+On pull requests, pushes to `main` and manual dispatch, [CI](.github/workflows/ci.yml)
+prepares the locked SDK and development dependencies, checks standalone
+metadata and runs the full suite with the [admitted public reference](docs/verification.md).
+Missing reference settings block the suite. The separate [manuscript
+workflow](.github/workflows/manuscript-validation.yml) renders Markdown in a
+temporary directory and checks its manifest. Neither workflow publishes a release.
+
+The [monorepo CI guide](https://github.com/docxology/template/blob/main/docs/development/ci.md)
+describes the separate wheel, provider and release acceptance checks.
 
 ## Repository standard
 

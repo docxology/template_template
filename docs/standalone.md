@@ -37,5 +37,5 @@ with your checkout under a distinct working project name. Review
 
 The manuscript describes the Template repository it inspects. Run the real
 metrics and figure producers against the intended reference before interpreting
-new results. The [verification guide](VERIFICATION.md) describes the SDK and
+new results. The [verification guide](verification.md) describes the SDK and
 complete source reference required for standalone acceptance.

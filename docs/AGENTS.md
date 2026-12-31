@@ -82,4 +82,4 @@ introspection.py → metrics.json → inject_metrics.py → output/manuscript/*.
 - [../AGENTS.md](../AGENTS.md) — Project-level technical documentation
 - [../docs/manuscript/AGENTS.md](manuscript/AGENTS.md) — Manuscript chapter index
 - [../src/template_template/AGENTS.md](../src/template_template/AGENTS.md) — Source code documentation
-- [../../../AGENTS.md](../../../AGENTS.md) — Root template documentation
+- [Monorepo AGENTS.md](https://github.com/docxology/template/blob/main/AGENTS.md) — Root template documentation

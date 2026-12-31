@@ -10,5 +10,5 @@ agent scaffolding.
 | [`skills/template-template/SKILL.md`](skills/template-template/SKILL.md) | The operating skill for this exemplar — load it when working inside the project |
 
 See the shared exemplar contract in
-[`projects/templates/AGENTS.md`](../../AGENTS.md) for the canonical
+[`projects/templates/AGENTS.md`](https://github.com/docxology/template/blob/main/projects/templates/AGENTS.md) for the canonical
 agent-facing surfaces every public template carries.

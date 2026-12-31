@@ -1,8 +1,8 @@
 # Research Project Template - Development Environment
 # Modernized with uv for fast, reproducible dependency management
 # The available base supplies system libraries; .python-version selects the runtime.
-# The current full repository profile requires 3.14 for its locked jaxlib dependency.
-FROM python:3.14-slim
+# The repository declares Python 3.15 in .python-version; the base matches it.
+FROM python:3.15-slim
 
 # Set environment variables
 ENV PYTHONUNBUFFERED=1 \

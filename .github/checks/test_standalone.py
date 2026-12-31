@@ -3,6 +3,8 @@
 import ast
 import json
 import re
+import subprocess
+import sys
 import tomllib
 import unittest
 from pathlib import Path
@@ -105,6 +107,61 @@ class StandaloneTests(unittest.TestCase):
         self.assertIn("-I -m pytest tests/ --cov=src --cov-fail-under=90", steps[suite]["run"])
         for name in ("ci.yml", "manuscript-validation.yml"):
             self.assertIn(f"(.github/workflows/{name})", text("README.md"))
+
+    def test_export_and_publication_manifests_match_tracked_tree(self) -> None:
+        script = ROOT / ".github" / "checks" / "check_manifest_inventory.py"
+        result = subprocess.run(
+            [sys.executable, "-I", str(script), "--root", str(ROOT)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("match the tracked tree", result.stdout)
+
+    def test_standalone_and_web_render_links_resolve(self) -> None:
+        pages = (
+            ".agents/README.md",
+            ".agents/skills/template-template/SKILL.md",
+            "docs/AGENTS.md",
+            "docs/manuscript/README.md",
+            "output/manuscript/README.md",
+            "output/web/_combined_manuscript.md",
+        )
+        for name in pages:
+            page = ROOT / name
+            for href in re.findall(r"\]\(([^)\s]+)\)", text(name)):
+                url = urlsplit(href)
+                if url.scheme or url.netloc or not url.path or url.path.startswith("#"):
+                    continue
+                with self.subTest(page=name, href=href):
+                    target = (page.parent / unquote(url.path)).resolve()
+                    self.assertTrue(target.is_relative_to(ROOT) and target.exists(), target)
+        for page in sorted((ROOT / "output" / "web").glob("*.html")):
+            for href in re.findall(r'(?:href|src)="([^"]+)"', page.read_text(encoding="utf-8")):
+                url = urlsplit(href)
+                if url.scheme or url.netloc or not url.path or url.path.startswith("/"):
+                    continue
+                with self.subTest(page=page.name, href=href):
+                    target = (page.parent / unquote(url.path)).resolve()
+                    self.assertTrue(target.is_relative_to(ROOT) and target.exists(), target)
+
+    def test_compose_context_supplies_dockerfile_copy_inputs(self) -> None:
+        docker_dir = ROOT / "_template_resources" / "infrastructure" / "docker"
+        compose = yaml.safe_load((docker_dir / "docker-compose.yml").read_text(encoding="utf-8"))
+        service = compose["services"]["research-template"]
+        context = (docker_dir / service["build"]["context"]).resolve()
+        dockerfile = context / service["build"]["dockerfile"]
+        self.assertTrue(dockerfile.is_file(), dockerfile)
+        docker_text = dockerfile.read_text(encoding="utf-8")
+        for name in ("pyproject.toml", "uv.lock", ".python-version"):
+            self.assertTrue((context / name).is_file(), context / name)
+        copy_line = next(line for line in docker_text.splitlines() if line.startswith("COPY ") and "pyproject.toml" in line)
+        for name in ("pyproject.toml", "uv.lock", ".python-version"):
+            self.assertIn(name, copy_line)
+        python_pin = (context / ".python-version").read_text(encoding="utf-8").strip()
+        self.assertIn(f"FROM python:{python_pin}-slim", docker_text)
+        self.assertIn(str(context), str((docker_dir / service["volumes"][0].split(":")[0]).resolve()))
 
 
 if __name__ == "__main__":

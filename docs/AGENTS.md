@@ -10,7 +10,8 @@ Technical documentation for the `template` meta-project — the self-referential
 |------|---------|
 | `AGENTS.md` | This file — directory index and agent instructions |
 | `README.md` | Quick navigation and document links |
-| `VERIFICATION.md` | Sub-minute verification routine (tests, figures, introspection) |
+| `verification.md` | Standalone SDK preparation, reference data and CI |
+| `monorepo-verification.md` | Monorepo tests, figures and introspection |
 | `architecture.md` | Project architecture: src/ modules, scripts, data flow |
 | `testing_philosophy.md` | Zero-mock standard, test categories, coverage targets |
 | `manuscript_guide.md` | Manuscript file structure, variable injection, rendering |
@@ -74,7 +75,7 @@ introspection.py → metrics.json → inject_metrics.py → output/manuscript/*.
 3. `testing_philosophy.md` — Understand test requirements before writing code
 4. `manuscript_guide.md` — Understand the seven-chapter manuscript structure
 5. `rendering_pipeline.md` — Understand how manuscript becomes PDF
-6. `VERIFICATION.md` — Run the verification routine after making changes
+6. `verification.md` — Prepare the standalone suite or follow the linked monorepo checklist
 
 ## See Also
 

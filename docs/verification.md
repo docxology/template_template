@@ -1,35 +1,60 @@
-# Verification
+# Standalone verification
 
-This page is the repository-standard verification entry point for
-`template_template`. The project-specific verification routine — including the
-full gate checklist, monorepo-qualified commands, and expected oracles — lives
-in [VERIFICATION.md](VERIFICATION.md).
+Run the following checks from the root of this standalone checkout. The
+[monorepo checklist](monorepo-verification.md) covers pipeline stages, figure
+generation and metric injection in the separate Template repository.
 
-## Standalone checks
+## Prepare the environment
 
-Run commands from the repository root with the declared Python environment
-(`requires-python >= 3.14` and the dependencies in `pyproject.toml`):
+Use the Python version in [`.python-version`](../.python-version) and install
+`uv`. The lock selects the published SDK wheel declared in
+[`pyproject.toml`](../pyproject.toml). The test bootstrap binds the local
+package after loading that SDK, so the sync omits an editable project install.
 
 ```bash
-python -m pytest -q
+uv sync --locked --extra dev --no-install-project
+.venv/bin/python -I -m unittest discover -s .github/checks -p 'test_standalone.py'
 ```
 
-The same test command is available through [`../run.sh`](../run.sh). CI runs
-the suite in `.github/workflows/ci.yml` on pull requests and pushes.
+This check covers the standalone documentation, metadata and workflow
+contracts.
 
-Tests under `tests/` cover the template metadata, figures, metrics, helpers,
-and publication-consistency checks. Full architecture-figure regeneration,
-manuscript-metric injection, and pinned SDK verification commands are
-documented in [VERIFICATION.md](VERIFICATION.md).
+## Run the full suite
 
-## What each surface proves
+Have the preparation harness provide all three
+[public reference inputs](../README.md#standalone-complete-source-data).
 
-| Surface | Verified by |
-| --- | --- |
-| Tests | `python -m pytest -q` (or `./run.sh`) |
-| Manuscript sources | files listed in `docs/manuscript/config.yaml` exist, are non-empty, and contain no unresolved placeholders |
-| Documentation | `docs/` pages and local links resolve |
-| Versioning | version `2.0.0` agrees across `pyproject.toml`, `CITATION.cff`, package metadata, and `CHANGELOG.md` |
+- `TEMPLATE_PUBLIC_REFERENCE_ROOT` points to a separate clean, complete
+  `docxology/template` checkout with native Git metadata, the matching SDK
+  version, all public exemplars and the initialized pinned Kmyth submodule.
+- `TEMPLATE_PUBLIC_REFERENCE_COMMIT` is the independently approved full
+  commit ID for that checkout.
+- `TEMPLATE_PUBLIC_REFERENCE_FINGERPRINT` is the corresponding independently
+  admitted source fingerprint. Do not derive approval from the checkout
+  being tested.
 
-Tests should pass from a clean, prepared environment; record exact command
-output when changing results, figures, or manuscript claims.
+Keep this reference off the import path. With these inputs available, run
+
+```bash
+.venv/bin/python -I -m pytest tests/ --cov=src --cov-fail-under=90
+```
+
+This runs the full project suite, including real metadata, figure and metric
+checks. Missing or changed inputs block acceptance. Record the actual test
+result and coverage. The short `run.sh` command assumes a prepared interpreter
+and does not request a coverage report.
+
+## Hosted workflows
+
+[CI](../.github/workflows/ci.yml) runs on pull requests, pushes to `main`
+and manual dispatch. Set the repository variables
+`TEMPLATE_PUBLIC_REFERENCE_COMMIT` and `TEMPLATE_PUBLIC_REFERENCE_FINGERPRINT`
+to the approved pair for the SDK release. CI checks out that exact public
+commit with its submodule beside the project and sets the root path for
+the suite. It fails if the identifiers are absent or malformed. An SDK
+import alone cannot satisfy the full suite.
+
+[Manuscript validation](../.github/workflows/manuscript-validation.yml)
+uses the same triggers. It renders the configured Markdown sources to a
+temporary directory and checks the render manifest. Published web and
+PDF artifacts require the separate monorepo rendering workflow.

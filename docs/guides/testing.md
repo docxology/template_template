@@ -1,10 +1,12 @@
 # Testing
 
-Tests live under `tests/` and run with:
+Follow the [standalone setup](../verification.md) to install the locked SDK,
+development dependencies and prepare the complete public reference. From the
+standalone root run
 
 ```bash
-python -m pytest -q
+.venv/bin/python -I -m pytest tests/ --cov=src --cov-fail-under=90
 ```
 
-CI in `.github/workflows/` invokes the test suite. Keep tests deterministic,
-offline, and based on real files or crafted temporary fixtures.
+The full suite uses real files and computations. The [monorepo checklist](../monorepo-verification.md)
+covers verification from the Template checkout.

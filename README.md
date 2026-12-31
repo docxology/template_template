@@ -174,8 +174,9 @@ Public metrics enumerate only the exact canonical qualified public roster paths 
 
 Functional CI — building this template's wheel and running focused behavioral
 tests — runs in the [canonical `docxology/template` monorepo](https://github.com/docxology/template).
-This standalone publication mirror ships no `.github/workflows` and does not run
-its own CI; verify it locally with the commands above in a prepared environment.
+The standalone mirror also has [CI](.github/workflows/ci.yml) for `python -m pytest -q`
+and [manuscript validation](.github/workflows/manuscript-validation.yml) for
+source files and rendered hashes. Use the commands above for local verification.
 Further hardening can add outside-checkout provider installation, exhaustive
 source/runtime custody and release acceptance. The complete suites and
 native/provider acceptance remain opt-in; see [monorepo functional CI and
